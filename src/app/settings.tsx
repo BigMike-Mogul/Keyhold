@@ -5,12 +5,15 @@ import { Alert, Switch, Text } from 'react-native';
 
 import { Button, Card, ErrorNote, Field, Muted, Row, Screen, Section, SelectField } from '@/components/ui';
 import { deleteAccount, useProfile, useUpdateProfile } from '@/lib/api';
+import { useBlock, useBlockedIds } from '@/lib/community';
 import { BIOMETRIC_KEY } from '@/lib/lock';
 import { colors, fonts, space } from '@/lib/theme';
 
 export default function Settings() {
   const profile = useProfile();
   const update = useUpdateProfile();
+  const blocked = useBlockedIds();
+  const block = useBlock();
   const [nameDraft, setName] = useState<string | null>(null);
   const name = nameDraft ?? profile.data?.full_name ?? '';
   const [biometric, setBiometric] = useState(false);
@@ -89,6 +92,26 @@ export default function Settings() {
             />
           </Row>
           {!canBiometric && <Muted style={{ marginTop: space.sm, fontSize: 12 }}>Set up Face ID or a fingerprint on this phone first.</Muted>}
+        </Card>
+      </Section>
+
+      <Section title="Community">
+        <Card>
+          <Text style={{ color: colors.text, fontFamily: fonts.bodyMedium, fontSize: 15 }}>
+            {blocked.data?.length ? `You've blocked ${blocked.data.length} member${blocked.data.length === 1 ? '' : 's'}` : 'You haven\'t blocked anyone'}
+          </Text>
+          {(blocked.data?.length ?? 0) > 0 && (
+            <Button
+              title="Unblock everyone"
+              variant="ghost"
+              onPress={() =>
+                Alert.alert('Unblock everyone?', 'Their posts and replies will show again.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Unblock', onPress: () => blocked.data?.forEach((id) => block.mutate({ userId: id, block: false })) },
+                ])
+              }
+            />
+          )}
         </Card>
       </Section>
 

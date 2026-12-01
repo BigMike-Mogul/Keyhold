@@ -103,7 +103,7 @@ export default function Home() {
             <Stat label="Scheduled rent / mo" value={compactMoney(summary.scheduledRent)} />
           </Row>
 
-          <Section title="This week" action={<Button title="Calendar" variant="ghost" onPress={() => router.push('/(tabs)/calendar')} />}>
+          <Section title="This week" action={<Button title="Calendar" variant="ghost" onPress={() => router.push('/calendar')} />}>
             {(events.data ?? []).length === 0 ? (
               <Card>
                 <Muted>Nothing scheduled in the next 7 days.</Muted>

@@ -142,7 +142,13 @@ class Query implements PromiseLike<Result> {
   }
 
   private matching() {
-    return db[this.table].filter((r) => this.filters.every((f) => f(r)));
+    let rows = db[this.table];
+    // Mirror the database rules: hide removed posts/comments and anything from members you blocked.
+    if (this.mode === 'select' && ['community_posts', 'community_comments', 'member_profiles'].includes(this.table)) {
+      const blocked = new Set((db.community_blocks ?? []).map((b) => b.blocked_id));
+      rows = rows.filter((r) => !r.removed && !blocked.has(r.author_id ?? r.user_id));
+    }
+    return rows.filter((r) => this.filters.every((f) => f(r)));
   }
 
   private run(): Result {
@@ -184,6 +190,7 @@ class Query implements PromiseLike<Result> {
       if (this.wantCount) return { data: out, error: null, count: total };
     }
 
+    if (this.mode !== 'select') syncCommunityCounts(this.table);
     if (this.mode !== 'select' && !this.returning && !this.singleMode) return { data: null, error: null };
     if (this.singleMode === 'one') {
       if (!out[0]) return { data: null, error: { message: 'Not found' } };
@@ -198,14 +205,31 @@ class Query implements PromiseLike<Result> {
   }
 }
 
+function syncCommunityCounts(table: string) {
+  if (table === 'community_posts') {
+    for (const p of db.community_posts ?? []) {
+      p.author_id ??= DEMO_USER_ID;
+      p.comment_count ??= 0;
+      p.helpful_count ??= 0;
+      p.removed ??= false;
+    }
+  }
+  if (table !== 'community_comments' && table !== 'community_helpful') return;
+  for (const p of db.community_posts ?? []) {
+    p.comment_count = (db.community_comments ?? []).filter((c) => c.post_id === p.id && !c.removed).length;
+    p.helpful_count = (db.community_helpful ?? []).filter((h) => h.post_id === p.id).length;
+  }
+}
+
 function cascadeDelete(table: string, removed: Row[]) {
   const ids = removed.map((r) => r.id);
   const children: Record<string, string[]> = {
     properties: ['units', 'leases', 'transactions', 'diagnoses', 'scheduled_events', 'rent_payments'],
     leases: ['rent_payments'],
+    community_posts: ['community_comments', 'community_helpful'],
   };
   for (const child of children[table] ?? []) {
-    const key = table === 'properties' ? 'property_id' : 'lease_id';
+    const key = table === 'properties' ? 'property_id' : table === 'leases' ? 'lease_id' : 'post_id';
     db[child] = (db[child] ?? []).filter((r) => !ids.includes(r[key]));
   }
 }

@@ -22,7 +22,7 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
 
 /** Turn database errors into messages a person can act on. */
 export function friendlyError(message: string) {
-  const limit = message.match(/PLAN_LIMIT: (.*)/);
+  const limit = message.match(/(?:PLAN_LIMIT|COMMUNITY): (.*)/);
   if (limit) return limit[1];
   if (message.includes('row-level security')) return "You don't have access to do that.";
   return message;

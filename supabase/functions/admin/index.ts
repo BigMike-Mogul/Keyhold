@@ -2,11 +2,16 @@
 import { admin, getUser, HttpError, json, serve, str } from '../_shared/util.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Second lock: the owner's email, set as a server secret (supabase secrets set ADMIN_EMAIL=you@example.com).
+const OWNER_EMAIL = (Deno.env.get('ADMIN_EMAIL') ?? '').trim().toLowerCase();
 
 async function requireAdmin(req: Request) {
   const { user } = await getUser(req);
+  if (!OWNER_EMAIL) throw new HttpError(503, 'Admin is locked until ADMIN_EMAIL is set on the server.');
+  // Both must be true: the account is the admin in the database AND it is the owner's confirmed email.
+  const isOwnerEmail = (user.email ?? '').toLowerCase() === OWNER_EMAIL && Boolean(user.email_confirmed_at);
   const { data } = await admin.from('profiles').select('role').eq('id', user.id).single();
-  if (data?.role !== 'admin') throw new HttpError(403, 'Admins only.');
+  if (data?.role !== 'admin' || !isOwnerEmail) throw new HttpError(403, 'Admins only.');
   return user;
 }
 
@@ -145,7 +150,7 @@ serve(async (req) => {
     case 'rent': {
       const { data } = await admin
         .from('rent_payments')
-        .select('id,owner_id,tenant_name,amount,period,due_date,status,reminder_sent_at')
+        .select('id,owner_id,amount,period,due_date,status,reminder_sent_at') // no tenant names: that's the landlord's private data
         .eq('status', 'overdue')
         .order('due_date')
         .limit(200);
@@ -153,6 +158,71 @@ serve(async (req) => {
       const { data: profiles } = owners.length ? await admin.from('profiles').select('id,email').in('id', owners) : { data: [] };
       const emailOf = new Map((profiles ?? []).map((p) => [p.id, p.email]));
       return json({ overdue: (data ?? []).map((p) => ({ ...p, owner_email: emailOf.get(p.owner_id) ?? null })) });
+    }
+
+    case 'reports': {
+      const { data: reports } = await admin
+        .from('community_reports')
+        .select('id,reason,details,created_at,post_id,comment_id')
+        .eq('resolved', false)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      const postIds = (reports ?? []).map((r) => r.post_id).filter(Boolean);
+      const commentIds = (reports ?? []).map((r) => r.comment_id).filter(Boolean);
+      const [posts, comments] = await Promise.all([
+        postIds.length ? admin.from('community_posts').select('id,author_id,title,body,removed').in('id', postIds) : { data: [] },
+        commentIds.length ? admin.from('community_comments').select('id,author_id,body,removed').in('id', commentIds) : { data: [] },
+      ]);
+      const authorIds = [...new Set([...(posts.data ?? []), ...(comments.data ?? [])].map((x) => x.author_id))];
+      const { data: members } = authorIds.length ? await admin.from('member_profiles').select('user_id,display_name').in('user_id', authorIds) : { data: [] };
+      const nameOf = new Map((members ?? []).map((m) => [m.user_id, m.display_name]));
+      return json({
+        reports: (reports ?? []).map((r) => {
+          const target = r.post_id ? (posts.data ?? []).find((p) => p.id === r.post_id) : (comments.data ?? []).find((c) => c.id === r.comment_id);
+          return {
+            ...r,
+            kind: r.post_id ? 'post' : 'comment',
+            text: target ? ('title' in target ? `${target.title}\n${target.body}` : target.body) : '(deleted)',
+            author_id: target?.author_id ?? null,
+            author_name: target ? nameOf.get(target.author_id) ?? 'Member' : null,
+            already_removed: target?.removed ?? true,
+          };
+        }),
+      });
+    }
+
+    case 'remove_content': {
+      const postId = body.postId ? uuid(body.postId, 'post') : null;
+      const commentId = body.commentId ? uuid(body.commentId, 'comment') : null;
+      if (!postId === !commentId) throw new HttpError(400, 'Choose one post or comment.');
+      if (postId) {
+        await admin.from('community_posts').update({ removed: true }).eq('id', postId);
+        await admin.from('community_reports').update({ resolved: true }).eq('post_id', postId);
+      } else {
+        await admin.from('community_comments').update({ removed: true }).eq('id', commentId!);
+        await admin.from('community_reports').update({ resolved: true }).eq('comment_id', commentId!);
+      }
+      await audit(me.id, 'remove_content', null, { postId, commentId });
+      return json({ ok: true });
+    }
+
+    case 'dismiss_report': {
+      const id = uuid(body.reportId, 'report');
+      await admin.from('community_reports').update({ resolved: true }).eq('id', id);
+      await audit(me.id, 'dismiss_report', null, { reportId: id });
+      return json({ ok: true });
+    }
+
+    case 'suspend_member': {
+      const id = uuid(body.userId, 'user');
+      if (id === me.id) throw new HttpError(400, "You can't suspend yourself.");
+      if (body.suspend === false) {
+        await admin.from('community_bans').delete().eq('user_id', id);
+      } else {
+        await admin.from('community_bans').upsert({ user_id: id, reason: str(body.reason, 200, 'Reason') || null });
+      }
+      await audit(me.id, body.suspend === false ? 'unsuspend_member' : 'suspend_member', id, {});
+      return json({ ok: true });
     }
 
     case 'audit': {

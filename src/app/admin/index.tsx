@@ -8,7 +8,7 @@ import { useAdmin, useAdminMutation } from '@/lib/api2';
 import { labelize, money, shortDate } from '@/lib/format';
 import { colors, fonts, space } from '@/lib/theme';
 
-type Tab = 'overview' | 'users' | 'alerts' | 'rent' | 'settings' | 'audit';
+type Tab = 'overview' | 'users' | 'reports' | 'alerts' | 'rent' | 'settings' | 'audit';
 
 type Overview = {
   users: number;
@@ -20,11 +20,14 @@ type Overview = {
   diagnoses_30d: number;
   overdue_rent: number;
   unread_notifications: number;
+  open_reports?: number;
+  posts_7d?: number;
 };
+type Report = { id: string; reason: string; kind: 'post' | 'comment'; text: string; author_id: string | null; author_name: string | null; post_id: string | null; comment_id: string | null; created_at: string; already_removed: boolean };
 type AdminUser = { id: string; email: string; full_name: string; role: string; plan: string; created_at: string };
 type Notification = { id: string; type: string; title: string; message: string | null; read: boolean; created_at: string; user_id: string | null };
 type Setting = { key: string; value: unknown; label: string | null };
-type Overdue = { id: string; tenant_name: string; amount: number; due_date: string; owner_email: string | null; reminder_sent_at: string | null };
+type Overdue = { id: string; amount: number; due_date: string; owner_email: string | null; reminder_sent_at: string | null };
 type AuditEntry = { id: string; action: string; details: Record<string, unknown>; created_at: string; target_user_id: string | null };
 
 export default function Admin() {
@@ -46,6 +49,7 @@ export default function Admin() {
         options={[
           { value: 'overview', label: 'Overview' },
           { value: 'users', label: 'Users' },
+          { value: 'reports', label: 'Reports' },
           { value: 'alerts', label: 'Alerts' },
           { value: 'rent', label: 'Rent' },
           { value: 'settings', label: 'Settings' },
@@ -57,6 +61,7 @@ export default function Admin() {
       <View style={{ marginTop: space.md }}>
         {tab === 'overview' && <OverviewTab />}
         {tab === 'users' && <UsersTab />}
+        {tab === 'reports' && <ReportsTab />}
         {tab === 'alerts' && <AlertsTab />}
         {tab === 'rent' && <RentTab />}
         {tab === 'settings' && <SettingsTab />}
@@ -81,6 +86,8 @@ function OverviewTab() {
       <Stat label="Diagnoses (30d)" value={String(o.diagnoses_30d)} />
       <Stat label="Overdue rent" value={String(o.overdue_rent)} tone={o.overdue_rent ? 'bad' : undefined} />
       <Stat label="Unread alerts" value={String(o.unread_notifications)} />
+      <Stat label="Open reports" value={String(o.open_reports ?? 0)} tone={o.open_reports ? 'bad' : undefined} />
+      <Stat label="Posts (7 days)" value={String(o.posts_7d ?? 0)} />
     </Row>
   );
 }
@@ -105,6 +112,59 @@ function UsersTab() {
             right={<Pill label={labelize(u.plan)} color={u.plan === 'free' ? colors.textMuted : colors.gold} bg={u.plan === 'free' ? colors.surfaceAlt : colors.goldSoft} />}
             onPress={() => router.push(`/admin/user/${u.id}`)}
           />
+        ))
+      )}
+    </>
+  );
+}
+
+function ReportsTab() {
+  const q = useAdmin<{ reports: Report[] }>('reports');
+  const m = useAdminMutation();
+  const list = q.data?.reports ?? [];
+  return (
+    <>
+      <ErrorNote error={q.error || m.error} />
+      {q.isLoading ? (
+        <Loading />
+      ) : list.length === 0 ? (
+        <Muted>No open reports. Nice and quiet.</Muted>
+      ) : (
+        list.map((r) => (
+          <Card key={r.id} style={{ marginBottom: space.md }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Pill label={`${labelize(r.reason)} · ${r.kind}`} color={colors.red} bg={colors.redSoft} />
+              <Muted style={{ fontSize: 12 }}>{shortDate(r.created_at)}</Muted>
+            </Row>
+            <Muted style={{ marginTop: space.sm, fontSize: 12 }}>By {r.author_name ?? 'unknown'}</Muted>
+            <Text style={{ color: colors.text, fontFamily: fonts.body, marginTop: 4 }} numberOfLines={6}>
+              {r.text}
+            </Text>
+            <Row style={{ marginTop: space.md, flexWrap: 'wrap' }} gap={space.sm}>
+              {!r.already_removed && (
+                <Button
+                  title="Remove"
+                  variant="danger"
+                  icon="trash"
+                  onPress={() => m.mutate({ action: 'remove_content', ...(r.post_id ? { postId: r.post_id } : { commentId: r.comment_id }) })}
+                />
+              )}
+              <Button title="Keep" variant="secondary" onPress={() => m.mutate({ action: 'dismiss_report', reportId: r.id })} />
+              {r.author_id && (
+                <Button
+                  title="Suspend author"
+                  variant="ghost"
+                  icon="ban"
+                  onPress={() =>
+                    Alert.alert('Suspend from posting?', `${r.author_name ?? 'This member'} won't be able to post or reply. You can undo this later.`, [
+                      { text: 'Cancel', style: 'cancel' },
+                      { text: 'Suspend', style: 'destructive', onPress: () => m.mutate({ action: 'suspend_member', userId: r.author_id, suspend: true, reason: r.reason }) },
+                    ])
+                  }
+                />
+              )}
+            </Row>
+          </Card>
         ))
       )}
     </>
@@ -156,7 +216,7 @@ function RentTab() {
           <ListRow
             key={p.id}
             icon="cash"
-            title={`${p.tenant_name} · ${money(Number(p.amount))}`}
+            title={`${money(Number(p.amount))} overdue`}
             subtitle={`Landlord ${p.owner_email ?? '?'} · due ${shortDate(p.due_date)}${p.reminder_sent_at ? ' · reminded' : ''}`}
           />
         ))

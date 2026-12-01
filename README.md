@@ -33,6 +33,7 @@ Built with Expo (React Native + TypeScript), Expo Router, Supabase (database, lo
 | Credit packs | "10 extra AI diagnoses" one-time pack (web checkout or admin gift), used automatically after the monthly allowance runs out |
 | Admin (owner only) | Overview numbers, user search and detail, gift Pro/Portfolio for 30/90/365 days or permanently, gift diagnosis credits, alerts (sign-ups, purchases, cancellations, failed payments, refunds), platform-wide overdue rent, settings, audit log of every admin action. Every admin request is checked on the server |
 | Push notifications | Server push for overdue rent; tapping a notification opens the right screen |
+| Community (phase 3) | Shared board to find/recommend contractors, agents, lenders and property managers; public member profiles; replies, helpful votes, search and state filter; report, block, word filter, rate limits; owner moderation |
 
 **Still to come:** receipt OCR, document vault, offline cache, in-app (App Store / Play) consumable credit packs, tenant online rent payments.
 
@@ -131,7 +132,21 @@ supabase functions deploy diagnose   # updated for credit packs
 
 **Google review:** sending through Gmail uses Google's "send email on your behalf" permission, which Google classifies as sensitive. Up to 100 test users work right away; before a public launch submit the OAuth app for Google verification.
 
-**Admin access:** `update public.profiles set role = 'admin' where email = 'you@example.com';` then open More → Admin in the app.
+**Admin access (owner only):** run migrations `0003_single_owner_admin.sql` and `0004_community.sql`, then:
+
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.com';
+```
+```bash
+supabase secrets set ADMIN_EMAIL=you@example.com
+supabase functions deploy admin
+```
+
+Admin needs **both**: the admin role in the database and your confirmed login email matching `ADMIN_EMAIL`. The database allows only one admin account. Admin sees account info and totals only; nobody, including admin, can read another user's properties, leases, tenants, money, photos or chats.
+
+### Community board
+
+Members can ask for and recommend contractors, agents, lenders and property managers, or offer their own services. Posts are shared with all signed-in members (only what's in a member's community profile is shown, never their private Keyhold data). Built-in safety, as the App Store requires for user content: blocked-word filter (edit the list in Admin → Settings), posting rate limits, report post/reply, block a member, delete your own posts, and Admin → Reports to remove content or suspend a member from posting.
 
 ### 4. Run it on your phone
 

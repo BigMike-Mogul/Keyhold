@@ -36,6 +36,14 @@ const L1 = '00000000-0000-4000-8000-000000000301';
 const L2 = '00000000-0000-4000-8000-000000000302';
 const L3 = '00000000-0000-4000-8000-000000000303';
 const D1 = '00000000-0000-4000-8000-000000000401';
+const M1 = '00000000-0000-4000-8000-000000000501';
+const M2 = '00000000-0000-4000-8000-000000000502';
+const M3 = '00000000-0000-4000-8000-000000000503';
+const M4 = '00000000-0000-4000-8000-000000000504';
+const CP1 = '00000000-0000-4000-8000-000000000601';
+const CP2 = '00000000-0000-4000-8000-000000000602';
+const CP3 = '00000000-0000-4000-8000-000000000603';
+const CP4 = '00000000-0000-4000-8000-000000000604';
 
 const own = { owner_id: DEMO_USER_ID, created_at: at(-200, 9) };
 
@@ -146,6 +154,28 @@ export function seedTables(): Record<string, Record<string, unknown>[]> {
     ],
     usage_events: [{ id: demoId(), user_id: DEMO_USER_ID, feature: 'diagnosis', created_at: at(-3, 10) }],
     credit_grants: [],
+    member_profiles: [
+      { user_id: DEMO_USER_ID, display_name: 'Mike L.', member_type: 'investor', company: null, trade: null, city: 'Fairfield', state: 'CT', bio: '3 rentals in Fairfield County, always looking for good contractors.', website: null, phone: null, created_at: at(-60, 9) },
+      { user_id: M1, display_name: 'Dana Ortiz', member_type: 'contractor', company: 'Sample: Ortiz Roofing & Gutters', trade: 'Roofing', city: 'Bridgeport', state: 'CT', bio: 'Licensed and insured roofer, 12 years. Small repairs welcome, landlord discounts.', website: 'example.com', phone: '203-555-0150', created_at: at(-120, 9) },
+      { user_id: M2, display_name: 'Chris Patel', member_type: 'lender', company: 'Sample: Shoreline Home Loans', trade: 'DSCR and FHA loans', city: 'Stamford', state: 'CT', bio: 'I help investors finance 1–4 unit rentals, including DSCR loans.', website: 'example.com', phone: '203-555-0151', created_at: at(-90, 9) },
+      { user_id: M3, display_name: 'Jess W.', member_type: 'investor', company: null, trade: null, city: 'Norwalk', state: 'CT', bio: 'Two duplexes, first-time landlord.', website: null, phone: null, created_at: at(-30, 9) },
+      { user_id: M4, display_name: 'Rob Nguyen', member_type: 'agent', company: 'Sample: Harbor Realty', trade: 'Multifamily', city: 'New Haven', state: 'CT', bio: 'Agent focused on 2–4 family investment properties.', website: 'example.com', phone: '203-555-0152', created_at: at(-200, 9) },
+    ],
+    community_posts: [
+      { id: CP1, author_id: M3, kind: 'looking_for', topic: 'contractors', title: 'Need a roofer for a small leak in Norwalk', body: 'Water stain showed up after the last storm on a 2-family. Looking for someone reliable who does small repairs and won\'t push a full replacement. Who have you used?', city: 'Norwalk', state: 'CT', comment_count: 2, helpful_count: 4, removed: false, created_at: at(-1, 14) },
+      { id: CP2, author_id: M2, kind: 'offering', topic: 'lenders', title: 'DSCR loans for 1–4 unit rentals', body: 'If your rentals cash flow, you may qualify based on the property\'s income instead of your W-2. Happy to answer questions here, no pressure.', city: 'Stamford', state: 'CT', comment_count: 1, helpful_count: 7, removed: false, created_at: at(-3, 10) },
+      { id: CP3, author_id: M4, kind: 'discussion', topic: 'agents', title: 'What are cap rates looking like for duplexes this year?', body: 'Seeing a lot of listings around 5.5–6.5% in Fairfield County. What are you all seeing on deals that actually close?', city: null, state: 'CT', comment_count: 1, helpful_count: 2, removed: false, created_at: at(-5, 16) },
+      { id: CP4, author_id: M1, kind: 'offering', topic: 'contractors', title: 'Gutter cleaning and roof checks before winter', body: 'Booking fall gutter cleanings now. Free roof check with every cleaning. Fairfield and New Haven counties.', city: 'Bridgeport', state: 'CT', comment_count: 0, helpful_count: 3, removed: false, created_at: at(-8, 9) },
+    ],
+    community_comments: [
+      { id: demoId(), post_id: CP1, author_id: M1, body: 'I do small roof repairs all the time. Usually it\'s a cracked pipe boot or lifted shingles. My number is on my profile.', removed: false, created_at: at(-1, 15) },
+      { id: demoId(), post_id: CP1, author_id: DEMO_USER_ID, body: 'Dana fixed flashing on my duplex last spring. Fair price and showed up when promised.', removed: false, created_at: at(-1, 18) },
+      { id: demoId(), post_id: CP2, author_id: M3, body: 'Do DSCR loans work for a first rental if I have no landlord history?', removed: false, created_at: at(-2, 11) },
+      { id: demoId(), post_id: CP3, author_id: DEMO_USER_ID, body: 'Closer to 6.5–7% on the ones that need some work.', removed: false, created_at: at(-4, 9) },
+    ],
+    community_helpful: [{ post_id: CP2, user_id: DEMO_USER_ID, created_at: at(-2, 9) }],
+    community_blocks: [],
+    community_reports: [{ id: demoId(), reporter_id: M3, post_id: CP4, comment_id: null, reason: 'spam', details: null, resolved: false, created_at: at(-1, 12) }],
     platform_settings: [
       { key: 'web_checkout_ios', value: false, label: 'Show "subscribe on our website" link on iOS (US storefront)', is_public: true },
       { key: 'free_monthly_diagnoses', value: 3, label: 'Free plan: AI diagnoses per month', is_public: false },

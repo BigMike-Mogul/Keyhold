@@ -27,6 +27,7 @@ export default function More() {
       )}
 
       <Section title="Manage">
+        <ListRow icon="calendar" title="Calendar" subtitle="Inspections, repairs, lease dates" onPress={() => router.push('/calendar')} />
         <ListRow icon="cash" title="Rent" subtitle="Track payments and remind tenants" onPress={() => router.push('/rent')} />
         <ListRow icon="mail" title="Email" subtitle="Send from your Gmail" onPress={() => router.push('/email')} />
         <ListRow icon="document-text" title="All leases" onPress={() => router.push('/leases')} />

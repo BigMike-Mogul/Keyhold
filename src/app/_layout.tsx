@@ -94,6 +94,11 @@ function RootNavigator() {
         <Stack.Screen name="paywall" options={{ title: 'Upgrade', presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="rent" options={{ title: 'Rent' }} />
+        <Stack.Screen name="calendar" options={{ title: 'Calendar' }} />
+        <Stack.Screen name="community/new" options={{ title: 'New post', presentation: 'modal' }} />
+        <Stack.Screen name="community/[id]" options={{ title: 'Post' }} />
+        <Stack.Screen name="community/member/[id]" options={{ title: 'Member' }} />
+        <Stack.Screen name="community/profile" options={{ title: 'My community profile' }} />
         <Stack.Screen name="email" options={{ title: 'Email' }} />
         <Stack.Screen name="admin/index" options={{ title: 'Admin' }} />
         <Stack.Screen name="admin/user/[id]" options={{ title: 'User' }} />

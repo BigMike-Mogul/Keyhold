@@ -160,7 +160,19 @@ const audit: { id: string; action: string; details: Record<string, unknown>; cre
 function demoAdmin(body: Record<string, unknown>) {
   switch (body.action) {
     case 'overview':
-      return { users: demoUsers.length, new_users_7d: 1, paid_users: 3, pro: 2, portfolio: 1, properties: 11, diagnoses_30d: 9, overdue_rent: 2, unread_notifications: notifications.filter((n) => !n.read).length };
+      return {
+        users: demoUsers.length,
+        new_users_7d: 1,
+        paid_users: 3,
+        pro: 2,
+        portfolio: 1,
+        properties: 11,
+        diagnoses_30d: 9,
+        overdue_rent: 2,
+        unread_notifications: notifications.filter((n) => !n.read).length,
+        open_reports: (db.community_reports ?? []).filter((r) => !r.resolved).length,
+        posts_7d: (db.community_posts ?? []).length,
+      };
     case 'users': {
       const q = String(body.search ?? '').toLowerCase();
       return { users: demoUsers.filter((u) => !q || `${u.email} ${u.full_name}`.toLowerCase().includes(q)) };
@@ -202,12 +214,49 @@ function demoAdmin(body: Record<string, unknown>) {
     case 'rent':
       return {
         overdue: [
-          { id: demoId(), tenant_name: 'Priya Shah', amount: 1500, due_date: new Date().toISOString().slice(0, 10), owner_email: DEMO_EMAIL, reminder_sent_at: null },
-          { id: demoId(), tenant_name: 'Chris P.', amount: 1800, due_date: new Date(Date.now() - 9 * 86400000).toISOString().slice(0, 10), owner_email: 'taylor.rentals@example.com', reminder_sent_at: now() },
+          { id: demoId(), amount: 1500, due_date: new Date().toISOString().slice(0, 10), owner_email: DEMO_EMAIL, reminder_sent_at: null },
+          { id: demoId(), amount: 1800, due_date: new Date(Date.now() - 9 * 86400000).toISOString().slice(0, 10), owner_email: 'taylor.rentals@example.com', reminder_sent_at: now() },
         ],
       };
     case 'audit':
       return { entries: audit };
+    case 'reports': {
+      return {
+        reports: (db.community_reports ?? [])
+          .filter((r) => !r.resolved)
+          .map((r) => {
+            const post = db.community_posts.find((p) => p.id === r.post_id);
+            const comment = db.community_comments.find((c) => c.id === r.comment_id);
+            const target = post ?? comment;
+            const author = db.member_profiles.find((m) => m.user_id === target?.author_id);
+            return {
+              ...r,
+              kind: r.post_id ? 'post' : 'comment',
+              text: post ? `${post.title}\n${post.body}` : (comment?.body ?? '(deleted)'),
+              author_id: target?.author_id ?? null,
+              author_name: author?.display_name ?? null,
+              already_removed: Boolean(target?.removed),
+            };
+          }),
+      };
+    }
+    case 'remove_content': {
+      const t = body.postId ? db.community_posts.find((p) => p.id === body.postId) : db.community_comments.find((c) => c.id === body.commentId);
+      if (t) t.removed = true;
+      db.community_reports.forEach((r) => {
+        if (r.post_id === body.postId || r.comment_id === body.commentId) r.resolved = true;
+      });
+      audit.unshift({ id: demoId(), action: 'remove_content', details: {}, created_at: now(), target_user_id: null });
+      return { ok: true };
+    }
+    case 'dismiss_report': {
+      const r = db.community_reports.find((x) => x.id === body.reportId);
+      if (r) r.resolved = true;
+      return { ok: true };
+    }
+    case 'suspend_member':
+      audit.unshift({ id: demoId(), action: 'suspend_member', details: {}, created_at: now(), target_user_id: (body.userId as string) ?? null });
+      return { ok: true };
     default:
       throw new Error('Unknown action');
   }
