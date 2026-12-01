@@ -1,12 +1,17 @@
 import 'react-native-url-polyfill/auto';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 import { AppState, Platform } from 'react-native';
+
+import { demoClient } from './demo/client';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
 export const isSupabaseConfigured = Boolean(url && anonKey);
+
+/** Demo mode: sample data, no backend. On when EXPO_PUBLIC_DEMO=1 or when Supabase keys are missing. */
+export const isDemo = process.env.EXPO_PUBLIC_DEMO === '1' || !isSupabaseConfigured;
 
 // SecureStore values are limited to ~2KB, so long session strings are split into chunks.
 const CHUNK = 1800;
@@ -33,7 +38,9 @@ const secureStorage = {
   },
 };
 
-export const supabase = createClient(url || 'https://placeholder.supabase.co', anonKey || 'placeholder', {
+export const supabase: SupabaseClient = isDemo
+  ? (demoClient as unknown as SupabaseClient)
+  : createClient(url, anonKey, {
   auth: {
     storage: Platform.OS === 'web' ? undefined : secureStorage,
     autoRefreshToken: true,

@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 
-import { supabase } from './supabase';
+import { rememberDemoFile } from './demo/client';
+import { isDemo, supabase } from './supabase';
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
@@ -12,6 +13,11 @@ export async function uploadFile(
   folder: 'properties' | 'diagnoses' | 'leases' | 'receipts',
   contentType = 'image/jpeg',
 ) {
+  if (isDemo) {
+    const path = `${userId}/${folder}/${Date.now()}.${contentType === 'application/pdf' ? 'pdf' : 'jpg'}`;
+    rememberDemoFile(path, uri);
+    return path;
+  }
   const res = await fetch(uri);
   const body = await res.arrayBuffer();
   if (body.byteLength > MAX_BYTES) throw new Error('That file is too large. Please use one under 15 MB.');

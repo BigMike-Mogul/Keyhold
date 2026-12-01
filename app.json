@@ -33,7 +33,15 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "web": false,
+            "default": false
+          }
+        }
+      ],
       "expo-secure-store",
       "expo-web-browser",
       "expo-font",
@@ -68,6 +76,11 @@
       "eas": {
         "projectId": ""
       }
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
     }
   }
 }

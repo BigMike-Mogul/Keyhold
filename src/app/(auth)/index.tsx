@@ -1,10 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Dimensions, FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Muted, type IconName } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
+import { isDemo } from '@/lib/supabase';
 import { colors, fonts, space } from '@/lib/theme';
 
 const { width } = Dimensions.get('window');
@@ -19,6 +21,7 @@ export default function Welcome() {
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
   const list = useRef<FlatList>(null);
+  const { signInWithEmail } = useAuth();
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.lg }]}>
@@ -47,7 +50,8 @@ export default function Welcome() {
         ))}
       </View>
       <View style={{ paddingHorizontal: space.xl, gap: space.md }}>
-        <Button title="Create account" onPress={() => router.push('/(auth)/sign-up')} />
+        {isDemo && <Button title="Explore the demo" icon="sparkles" onPress={() => signInWithEmail('demo@keyhold.app', 'demo')} />}
+        <Button title="Create account" variant={isDemo ? 'secondary' : 'primary'} onPress={() => router.push('/(auth)/sign-up')} />
         <Button title="I already have an account" variant="secondary" onPress={() => router.push('/(auth)/sign-in')} />
       </View>
     </View>

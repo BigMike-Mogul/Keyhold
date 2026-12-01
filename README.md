@@ -38,6 +38,17 @@ Built with Expo (React Native + TypeScript), Expo Router, Supabase (database, lo
 
 ---
 
+## Just want to look at it? (demo mode, 5 minutes)
+
+Demo mode fills the app with sample properties, leases, rent, maintenance and admin data. It needs **no database or keys**: when the Supabase keys in `.env` are empty, the app starts in demo mode by itself (or set `EXPO_PUBLIC_DEMO=1`).
+
+```bash
+npm install
+npx expo start          # scan the QR code with Expo Go, or press w to open it in a web browser
+```
+
+Tap **Explore the demo**. A gold "DEMO" badge shows at the top; nothing is saved, and AI, email and payments are simulated.
+
 ## Setup (about 30 minutes)
 
 ### 1. Install

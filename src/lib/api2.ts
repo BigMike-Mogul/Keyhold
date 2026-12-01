@@ -31,8 +31,11 @@ export function useRentPayments(period: string) {
 export function useOverdueRent() {
   return useQuery({
     queryKey: ['rent', 'overdue'],
-    queryFn: async () =>
-      check(await supabase.from('rent_payments').select('*').eq('status', 'overdue').order('due_date').limit(50)) as RentPayment[],
+    queryFn: async () => {
+      // Refresh this month's charges and late flags first (no-op on the free plan).
+      await supabase.rpc('generate_rent_charges', { for_user: null, for_period: currentPeriod() });
+      return check(await supabase.from('rent_payments').select('*').eq('status', 'overdue').order('due_date').limit(50)) as RentPayment[];
+    },
   });
 }
 
