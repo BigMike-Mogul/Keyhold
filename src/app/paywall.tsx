@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Alert, Linking, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, Text, View } from 'react-native';
 
 import { Button, Card, ErrorNote, H1, Muted, Pill, Row, Screen, Segmented } from '@/components/ui';
 import { usePlan } from '@/lib/api';
@@ -25,8 +25,6 @@ const PLANS = {
   },
 } as const;
 
-const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL ?? 'https://keyhold.app/terms';
-const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://keyhold.app/privacy';
 
 export default function Paywall() {
   const qc = useQueryClient();
@@ -180,10 +178,10 @@ export default function Paywall() {
           {Platform.OS === 'ios' ? 'App Store' : 'Google Play'} account settings.
         </Muted>
         <Row style={{ marginTop: space.sm }} gap={space.lg}>
-          <Text style={{ color: colors.gold, fontSize: 12 }} onPress={() => Linking.openURL(TERMS_URL)}>
-            Terms of Use
+          <Text style={{ color: colors.gold, fontSize: 12 }} onPress={() => router.push('/legal/terms')}>
+            Terms of Service
           </Text>
-          <Text style={{ color: colors.gold, fontSize: 12 }} onPress={() => Linking.openURL(PRIVACY_URL)}>
+          <Text style={{ color: colors.gold, fontSize: 12 }} onPress={() => router.push('/legal/privacy')}>
             Privacy Policy
           </Text>
         </Row>

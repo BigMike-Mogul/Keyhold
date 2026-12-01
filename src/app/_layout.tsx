@@ -103,7 +103,9 @@ function RootNavigator() {
         <Stack.Screen name="admin/index" options={{ title: 'Admin' }} />
         <Stack.Screen name="admin/user/[id]" options={{ title: 'User' }} />
       </Stack.Protected>
-      <Stack.Screen name="legal" options={{ title: 'Terms & Privacy' }} />
+      <Stack.Screen name="legal/index" options={{ title: 'Terms & Privacy' }} />
+      <Stack.Screen name="legal/terms" options={{ title: 'Terms of Service' }} />
+      <Stack.Screen name="legal/privacy" options={{ title: 'Privacy Policy' }} />
       <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
     </Stack>
     </BiometricGate>

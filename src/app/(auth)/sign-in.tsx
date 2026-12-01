@@ -51,6 +51,17 @@ export default function SignIn() {
         <Button title="Sign in" onPress={submit} loading={busy} />
         <Button title="Forgot password?" variant="ghost" onPress={forgot} />
         <SocialSignIn />
+        <Muted style={{ textAlign: 'center', marginTop: space.lg, fontSize: 12 }}>
+          By continuing you agree to our{' '}
+          <Link href="/legal/terms" style={{ color: colors.gold }}>
+            Terms
+          </Link>{' '}
+          and{' '}
+          <Link href="/legal/privacy" style={{ color: colors.gold }}>
+            Privacy Policy
+          </Link>
+          .
+        </Muted>
         <Muted style={{ textAlign: 'center', marginTop: space.xl }}>
           New here?{' '}
           <Link href="/(auth)/sign-up" replace style={{ color: colors.gold }}>

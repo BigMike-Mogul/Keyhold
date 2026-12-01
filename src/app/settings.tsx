@@ -1,9 +1,10 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Switch, Text } from 'react-native';
 
-import { Button, Card, ErrorNote, Field, Muted, Row, Screen, Section, SelectField } from '@/components/ui';
+import { Button, Card, ErrorNote, Field, ListRow, Muted, Row, Screen, Section, SelectField } from '@/components/ui';
 import { deleteAccount, useProfile, useUpdateProfile } from '@/lib/api';
 import { useBlock, useBlockedIds } from '@/lib/community';
 import { BIOMETRIC_KEY } from '@/lib/lock';
@@ -113,6 +114,11 @@ export default function Settings() {
             />
           )}
         </Card>
+      </Section>
+
+      <Section title="Legal">
+        <ListRow icon="document-text" title="Terms of Service" onPress={() => router.push('/legal/terms')} />
+        <ListRow icon="shield-checkmark" title="Privacy Policy" onPress={() => router.push('/legal/privacy')} />
       </Section>
 
       <Section title="Danger zone">

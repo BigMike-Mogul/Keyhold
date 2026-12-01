@@ -7,13 +7,15 @@ import { space } from '@/lib/theme';
 
 import { Button, ErrorNote, Muted } from './ui';
 
-export function SocialSignIn() {
+/** `blockedReason`: when set, the buttons explain it instead of signing in (e.g. terms not accepted yet). */
+export function SocialSignIn({ blockedReason }: { blockedReason?: string } = {}) {
   const { signInWithApple, signInWithGoogle } = useAuth();
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
   async function run(fn: () => Promise<void>) {
     setError(null);
+    if (blockedReason) return setError(new Error(blockedReason));
     setBusy(true);
     try {
       await fn();

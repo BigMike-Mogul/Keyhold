@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button, ErrorNote, Field, Muted, Notice, Row, Screen, Segmented, SelectField } from '@/components/ui';
 import { KINDS, TOPICS, useCreatePost, useMyMemberProfile, type PostKind, type Topic } from '@/lib/community';
 import { success } from '@/lib/haptics';
-import { space } from '@/lib/theme';
+import { colors, space } from '@/lib/theme';
 
 const PLACEHOLDER: Record<PostKind, { title: string; body: string }> = {
   looking_for: { title: 'Need a reliable roofer in Fairfield County', body: 'Small leak on a 2-family, asphalt shingles. Anyone you trust and would hire again?' },
@@ -62,7 +62,12 @@ export default function NewPost() {
       </Row>
       <Notice>Everyone in the Keyhold community can see this. Don&apos;t include tenant names, addresses or account numbers.</Notice>
       <Button title="Post" icon="send" onPress={submit} loading={create.isPending} />
-      <Muted style={{ textAlign: 'center', marginTop: space.md, fontSize: 12 }}>Keep it helpful and professional. Posts that break the rules are removed.</Muted>
+      <Muted style={{ textAlign: 'center', marginTop: space.md, fontSize: 12 }}>Keep it helpful and professional. Posts that break the{' '}
+        <Text style={{ color: colors.gold }} onPress={() => router.push('/legal/terms')}>
+          community rules
+        </Text>{' '}
+        are removed. Keyhold doesn&apos;t vet members, so verify licenses and insurance before hiring.
+      </Muted>
     </Screen>
   );
 }
