@@ -27,8 +27,10 @@ export default function More() {
       )}
 
       <Section title="Manage">
+        <ListRow icon="cash" title="Rent" subtitle="Track payments and remind tenants" onPress={() => router.push('/rent')} />
+        <ListRow icon="mail" title="Email" subtitle="Send from your Gmail" onPress={() => router.push('/email')} />
         <ListRow icon="document-text" title="All leases" onPress={() => router.push('/leases')} />
-        <ListRow icon="cash" title="Add income or expense" onPress={() => router.push('/transaction/new')} />
+        <ListRow icon="add-circle" title="Add income or expense" onPress={() => router.push('/transaction/new')} />
         <ListRow icon="construct" title="Diagnose an issue" onPress={() => router.push('/diagnosis/new')} />
         <ListRow icon="people" title="Find contractors" onPress={() => router.push('/contractors')} />
       </Section>
@@ -36,6 +38,7 @@ export default function More() {
       <Section title="Account">
         <ListRow icon="card" title="Plan & billing" subtitle={plan.data ? labelize(plan.data.plan) : undefined} onPress={() => router.push('/paywall')} />
         <ListRow icon="settings" title="Settings" onPress={() => router.push('/settings')} />
+        {plan.data?.is_admin && <ListRow icon="shield" title="Admin" subtitle="Owner tools" onPress={() => router.push('/admin')} />}
         <ListRow icon="shield-checkmark" title="Terms & Privacy" onPress={() => router.push('/legal')} />
         <ListRow
           icon="log-out"

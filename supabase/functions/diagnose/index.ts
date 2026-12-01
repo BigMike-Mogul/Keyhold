@@ -1,6 +1,6 @@
 // AI maintenance diagnosis: photos + description -> structured, realistic assessment.
 import { structured, type ContentBlock } from '../_shared/claude.ts';
-import { getPlan, getUser, HttpError, json, loadOwnedFile, rateLimit, recordUsage, serve, str, usageThisMonth } from '../_shared/util.ts';
+import { admin, getPlan, getUser, HttpError, json, loadOwnedFile, rateLimit, recordUsage, serve, str, usageThisMonth } from '../_shared/util.ts';
 
 const CATEGORIES = ['Plumbing', 'Electrical', 'HVAC', 'Roofing', 'Handyman', 'Appliance', 'Pest Control', 'General Contractor'];
 
@@ -77,8 +77,13 @@ serve(async (req) => {
   // Plan limit (server-side, the app can't skip this).
   const plan = await getPlan(user.id);
   const used = await usageThisMonth(user.id, 'diagnosis');
-  if (used >= plan.monthly_diagnoses) {
-    throw new HttpError(402, `You've used all ${plan.monthly_diagnoses} diagnoses for this month. Upgrade for more.`);
+  const overMonthly = used >= plan.monthly_diagnoses;
+  if (overMonthly) {
+    // Out of monthly diagnoses: check for bonus credits from a credit pack (used only if the diagnosis succeeds).
+    const { data: credits } = await admin.from('credit_grants').select('credits_remaining').eq('user_id', user.id).eq('feature', 'diagnosis').eq('revoked', false).gt('credits_remaining', 0).limit(1);
+    if (!credits?.length) {
+      throw new HttpError(402, `You've used all ${plan.monthly_diagnoses} diagnoses for this month. Upgrade or buy extra diagnoses.`);
+    }
   }
   await rateLimit(user.id, 'diagnosis', 5, 60);
 
@@ -133,6 +138,7 @@ serve(async (req) => {
     .single();
   if (error) throw new HttpError(400, error.message);
 
+  if (overMonthly) await admin.rpc('consume_credit', { uid: user.id, feat: 'diagnosis' });
   await recordUsage(user.id, 'diagnosis');
   return json({ diagnosis });
 });

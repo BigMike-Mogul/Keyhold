@@ -60,6 +60,7 @@ export type Lease = {
   monthly_rent: number | null;
   deposit: number | null;
   status: LeaseStatus;
+  rent_due_day: number;
   document_path: string | null;
   analysis: LeaseAnalysis | null;
   notes: string | null;
@@ -181,7 +182,37 @@ export type PlanInfo = {
   lease_analysis: boolean;
   rent_collection: boolean;
   diagnoses_used: number;
+  bonus_diagnoses: number;
   properties_used: number;
+  is_admin: boolean;
+};
+
+export type RentStatus = 'pending' | 'paid' | 'overdue';
+
+export type RentPayment = {
+  id: string;
+  property_id: string;
+  lease_id: string;
+  unit_id: string | null;
+  tenant_name: string;
+  tenant_email: string | null;
+  amount: number;
+  period: string;
+  due_date: string;
+  status: RentStatus;
+  paid_date: string | null;
+  paid_transaction_id: string | null;
+  reminder_sent_at: string | null;
+  notes: string | null;
+};
+
+export type EmailLog = {
+  id: string;
+  to_email: string;
+  subject: string;
+  kind: 'rent_reminder' | 'manual';
+  via: 'gmail' | 'system';
+  created_at: string;
 };
 
 export type Profile = {

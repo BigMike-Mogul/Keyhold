@@ -20,6 +20,7 @@ import {
   Stat,
 } from '@/components/ui';
 import { useDiagnoses, useEvents, useLeases, usePlan, useProfile, useProperties, useTransactions } from '@/lib/api';
+import { useOverdueRent } from '@/lib/api2';
 import { compactMoney, daysUntil, labelize, money, shortDate, toDay } from '@/lib/format';
 import { leasesEndingSoon, monthlyTotals, portfolioSummary, totals } from '@/lib/portfolio';
 import { colors, space } from '@/lib/theme';
@@ -39,6 +40,7 @@ export default function Home() {
     return { from, to };
   }, []);
   const events = useEvents(weekRange);
+  const overdueRent = useOverdueRent();
 
   const loading = properties.isLoading || leases.isLoading || transactions.isLoading;
   const refreshing = properties.isRefetching || transactions.isRefetching;
@@ -49,6 +51,7 @@ export default function Home() {
     diagnoses.refetch();
     events.refetch();
     plan.refetch();
+    overdueRent.refetch();
   };
 
   const props = properties.data ?? [];
@@ -59,6 +62,7 @@ export default function Home() {
   const chart = monthlyTotals(txs, 6);
   const ending = leasesEndingSoon(leases.data ?? []);
   const openIssues = (diagnoses.data ?? []).filter((d) => d.status !== 'resolved');
+  const overdue = plan.data?.rent_collection ? (overdueRent.data ?? []) : [];
   const firstName = profile.data?.full_name?.split(' ')[0];
 
   return (
@@ -111,8 +115,16 @@ export default function Home() {
             )}
           </Section>
 
-          {(ending.length > 0 || openIssues.length > 0 || summary.vacant > 0) && (
+          {(ending.length > 0 || openIssues.length > 0 || summary.vacant > 0 || overdue.length > 0) && (
             <Section title="Needs attention">
+              {overdue.length > 0 && (
+                <ListRow
+                  icon="alert-circle"
+                  title={`${overdue.length} rent payment${overdue.length === 1 ? '' : 's'} overdue`}
+                  subtitle={`${money(overdue.reduce((s, p) => s + Number(p.amount), 0))} outstanding · tap to remind tenants`}
+                  onPress={() => router.push('/rent')}
+                />
+              )}
               {ending.map((l) => (
                 <ListRow
                   key={l.id}

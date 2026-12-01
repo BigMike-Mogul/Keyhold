@@ -124,6 +124,7 @@ export default function LeaseDetail() {
       <Row style={{ flexWrap: 'wrap', marginTop: space.lg }} gap={space.md}>
         <Stat label="Rent / mo" value={money(l.monthly_rent)} />
         <Stat label="Deposit" value={money(l.deposit)} />
+        <Stat label="Rent due" value={`Day ${l.rent_due_day ?? 1}`} />
         <Stat label="Starts" value={shortDate(l.start_date)} />
         <Stat label={left !== null && left >= 0 ? `Ends (${left} days)` : 'Ends'} value={shortDate(l.end_date)} />
       </Row>

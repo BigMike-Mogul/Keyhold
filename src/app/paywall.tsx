@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Alert, Linking, Platform, Pressable, Text, View } from 'react-native';
 
 import { Button, Card, ErrorNote, H1, Muted, Pill, Row, Screen, Segmented } from '@/components/ui';
 import { usePlan } from '@/lib/api';
+import { claimPurchases, startWebCheckout, usePublicSettings } from '@/lib/api2';
 import { success } from '@/lib/haptics';
 import { buy, loadPackages, manageSubscription, purchasesAvailable, restore, type PlanPackage } from '@/lib/purchases';
 import { colors, fonts, radius, space } from '@/lib/theme';
@@ -25,8 +27,6 @@ const PLANS = {
 
 const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL ?? 'https://keyhold.app/terms';
 const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://keyhold.app/privacy';
-// Optional web checkout (Stripe) link, allowed on the US App Store. Leave empty to hide.
-const WEB_CHECKOUT_URL = process.env.EXPO_PUBLIC_WEB_CHECKOUT_URL ?? '';
 
 export default function Paywall() {
   const qc = useQueryClient();
@@ -35,6 +35,9 @@ export default function Paywall() {
   const [chosen, setChosen] = useState<'pro' | 'portfolio'>('pro');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const settings = usePublicSettings();
+  // The owner turns this on in Admin → Settings (allowed on the US App Store storefront).
+  const webCheckout = Platform.OS === 'ios' && settings.data?.web_checkout_ios === true;
   const packages = useQuery({ queryKey: ['rc-packages'], queryFn: loadPackages, enabled: purchasesAvailable });
 
   const pkgFor = (p: 'pro' | 'portfolio') => packages.data?.find((x: PlanPackage) => x.plan === p && x.period === period);
@@ -65,6 +68,22 @@ export default function Paywall() {
         Alert.alert('Welcome to Keyhold ' + PLANS[chosen].name, 'Your new features are unlocked.');
         router.back();
       }
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function webBuy(productId: string) {
+    setError(null);
+    setBusy(true);
+    try {
+      const url = await startWebCheckout(productId);
+      await WebBrowser.openBrowserAsync(url);
+      // Back from the browser: the Stripe webhook may already have granted access.
+      await claimPurchases();
+      await waitForEntitlement();
     } catch (e) {
       setError(e);
     } finally {
@@ -141,9 +160,18 @@ export default function Paywall() {
           <Button title="Manage subscription" variant="secondary" onPress={manageSubscription} />
         )}
         <Button title="Restore purchases" variant="ghost" onPress={doRestore} disabled={busy} />
-        {WEB_CHECKOUT_URL && Platform.OS === 'ios' ? (
-          <Button title="Or subscribe on our website" variant="ghost" icon="open-outline" onPress={() => Linking.openURL(WEB_CHECKOUT_URL)} />
+        {webCheckout && current !== chosen ? (
+          <Button
+            title="Or subscribe on our website"
+            variant="ghost"
+            icon="open-outline"
+            onPress={() => webBuy(`${chosen}_${period}`)}
+            disabled={busy}
+          />
         ) : null}
+        {webCheckout && (
+          <Button title="Buy 10 extra AI diagnoses" variant="ghost" icon="sparkles" onPress={() => webBuy('diagnosis_pack_10')} disabled={busy} />
+        )}
       </View>
 
       <View style={{ marginTop: space.lg, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surface }}>

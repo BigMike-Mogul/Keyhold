@@ -23,6 +23,7 @@ export default function NewLease() {
   const [end, setEnd] = useState<string | null>(null);
   const [rent, setRent] = useState('');
   const [deposit, setDeposit] = useState('');
+  const [dueDay, setDueDay] = useState('1');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<unknown>(null);
 
@@ -42,6 +43,7 @@ export default function NewLease() {
         end_date: end,
         monthly_rent: num(rent),
         deposit: num(deposit),
+        rent_due_day: Math.min(28, Math.max(1, Math.round(num(dueDay) ?? 1))),
         notes: notes.trim() || null,
       });
       // Put the lease end on the calendar automatically.
@@ -89,6 +91,7 @@ export default function NewLease() {
           <Field label="Security deposit" value={deposit} onChangeText={setDeposit} keyboardType="decimal-pad" placeholder="$" />
         </View>
       </Row>
+      <Field label="Rent due on day" value={dueDay} onChangeText={setDueDay} keyboardType="number-pad" maxLength={2} hint="Day of the month rent is due (1–28)" />
       <Field label="Notes" value={notes} onChangeText={setNotes} multiline />
       <Button title="Save lease" onPress={submit} loading={save.isPending} />
     </Screen>

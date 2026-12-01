@@ -24,7 +24,7 @@ export default function NewDiagnosis() {
   const [stage, setStage] = useState<'idle' | 'uploading' | 'analyzing'>('idle');
   const [error, setError] = useState<unknown>(null);
 
-  const remaining = plan.data ? Math.max(0, plan.data.monthly_diagnoses - plan.data.diagnoses_used) : null;
+  const remaining = plan.data ? Math.max(0, plan.data.monthly_diagnoses - plan.data.diagnoses_used) + (plan.data.bonus_diagnoses ?? 0) : null;
 
   async function add(source: 'camera' | 'library') {
     setSheet(false);
@@ -127,7 +127,7 @@ export default function NewDiagnosis() {
       {remaining !== null && (
         <Row style={{ justifyContent: 'center', marginTop: space.sm }}>
           <Muted style={{ fontSize: 12 }}>
-            {remaining} of {plan.data?.monthly_diagnoses} diagnoses left this month
+            {remaining} diagnoses left this month{plan.data?.bonus_diagnoses ? ` (incl. ${plan.data.bonus_diagnoses} extra)` : ''}
           </Muted>
         </Row>
       )}

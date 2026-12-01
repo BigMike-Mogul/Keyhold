@@ -1,4 +1,18 @@
 # Edge function settings. Run `supabase init` / `supabase link` to merge with the rest of the defaults.
+# These functions are called by outside services (or guests), so Supabase login is not required at the gateway.
+# Each one checks its own proof inside: webhook signatures/secrets, signed OAuth state, cron secret, or a login.
+
 [functions.revenuecat-webhook]
-# RevenueCat calls this with its own secret header, not a Supabase login.
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.stripe-checkout]
+verify_jwt = false
+
+[functions.gmail-callback]
+verify_jwt = false
+
+[functions.rent-reminders]
 verify_jwt = false

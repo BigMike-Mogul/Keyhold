@@ -22,7 +22,19 @@ Built with Expo (React Native + TypeScript), Expo Router, Supabase (database, lo
 | Billing | Free / Pro / Portfolio paywall via RevenueCat, Restore Purchases, required subscription terms, optional US web-checkout link; access is only granted by the server webhook |
 | Security | Row-level security on every table, private file storage with short-lived links, server-only AI and secrets, plan limits and rate limits on the server, Face ID / fingerprint app lock |
 
-**Not in this version yet (next phase):** rent collection automation and tenant reminder emails, Gmail sending, admin dashboard screens, Stripe web checkout backend, receipt OCR, document vault, offline cache persistence, server push notifications. The database and code are organized so these can be added without rework.
+### Added in phase 2
+
+| Area | What works |
+|---|---|
+| Rent collection (Pro/Portfolio) | Monthly charges created automatically from active leases (never duplicated), due day per lease, Due / Paid / Overdue, swipe or tap to mark paid (creates the income transaction in the same step, undo supported), month-by-month view with expected / collected / outstanding, overdue alert on Home |
+| Tenant reminders | One-tap reminder on overdue rent, plus an optional daily job that reminds tenants a few days after the due date and pushes the landlord a summary. Emails are built from a fixed template; tenant names are cleaned, line breaks are stripped from headers, and users can never set the From address |
+| Gmail | Each landlord connects their own Gmail (send-only permission). Tokens are encrypted on the server. Compose screen with tenant suggestions from leases; email history |
+| Web checkout (Stripe) | Server-priced Checkout (the app only sends a product id + small quantity), guest checkout, purchases claimed by verified email on sign-in, signature-checked and idempotent webhook, amount/currency verification before access, cancel/renew/refund handling. Optional "subscribe on our website" link on iOS, switched on from Admin |
+| Credit packs | "10 extra AI diagnoses" one-time pack (web checkout or admin gift), used automatically after the monthly allowance runs out |
+| Admin (owner only) | Overview numbers, user search and detail, gift Pro/Portfolio for 30/90/365 days or permanently, gift diagnosis credits, alerts (sign-ups, purchases, cancellations, failed payments, refunds), platform-wide overdue rent, settings, audit log of every admin action. Every admin request is checked on the server |
+| Push notifications | Server push for overdue rent; tapping a notification opens the right screen |
+
+**Still to come:** receipt OCR, document vault, offline cache, in-app (App Store / Play) consumable credit packs, tenant online rent payments.
 
 ---
 
@@ -63,6 +75,53 @@ supabase functions deploy revenuecat-webhook --no-verify-jwt
 ```
 
 Get an Anthropic API key at [console.anthropic.com](https://console.anthropic.com).
+
+### 3b. Phase 2 setup (rent reminders, Gmail, Stripe, admin)
+
+Run `supabase/migrations/0002_rent_email_billing_admin.sql` in the SQL Editor, then set these secrets:
+
+```bash
+supabase secrets set TOKEN_ENCRYPTION_KEY=$(openssl rand -base64 32)   # encrypts Gmail tokens; keep it safe, don't change it later
+supabase secrets set CRON_SECRET=$(openssl rand -hex 32)
+
+# Gmail (Google Cloud Console → APIs & Services): enable the Gmail API, create an OAuth "Web application" client,
+# add redirect URI https://YOUR-PROJECT.supabase.co/functions/v1/gmail-callback
+supabase secrets set GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=...
+
+# System email for reminders when a landlord hasn't connected Gmail (resend.com, verify your domain first)
+supabase secrets set RESEND_API_KEY=re_... SYSTEM_FROM_EMAIL="Keyhold <reminders@yourdomain.com>"
+
+# Stripe (Dashboard → Products): create the 4 subscription prices + a one-time "10 diagnoses" price
+supabase secrets set STRIPE_SECRET_KEY=sk_live_... \
+  STRIPE_PRICE_PRO_MONTHLY=price_... STRIPE_PRICE_PRO_YEARLY=price_... \
+  STRIPE_PRICE_PORTFOLIO_MONTHLY=price_... STRIPE_PRICE_PORTFOLIO_YEARLY=price_... \
+  STRIPE_PRICE_DIAGNOSIS_PACK=price_... \
+  CHECKOUT_SUCCESS_URL=https://yourdomain.com/thanks CHECKOUT_CANCEL_URL=https://yourdomain.com/pricing
+```
+
+Stripe → Developers → Webhooks: endpoint `https://YOUR-PROJECT.supabase.co/functions/v1/stripe-webhook` with events
+`checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`,
+`customer.subscription.updated`, `customer.subscription.deleted`, `charge.refunded`. Then:
+`supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...`
+
+Deploy the new functions (the ones called by outside services skip the login check at the gateway and verify signatures/secrets themselves; see `supabase/config.toml`):
+
+```bash
+supabase functions deploy rent-reminders --no-verify-jwt
+supabase functions deploy gmail
+supabase functions deploy gmail-callback --no-verify-jwt
+supabase functions deploy stripe-checkout --no-verify-jwt
+supabase functions deploy stripe-webhook --no-verify-jwt
+supabase functions deploy claim-purchases
+supabase functions deploy admin
+supabase functions deploy diagnose   # updated for credit packs
+```
+
+**Daily jobs (optional but recommended):** enable the `pg_cron` and `pg_net` extensions, then run the two `cron.schedule(...)` statements at the bottom of migration 0002 with your project URL and `CRON_SECRET`. They create each month's rent charges and send reminders once a day.
+
+**Google review:** sending through Gmail uses Google's "send email on your behalf" permission, which Google classifies as sensitive. Up to 100 test users work right away; before a public launch submit the OAuth app for Google verification.
+
+**Admin access:** `update public.profiles set role = 'admin' where email = 'you@example.com';` then open More → Admin in the app.
 
 ### 4. Run it on your phone
 
@@ -119,7 +178,8 @@ src/app/            Screens (Expo Router: every file is a route)
 src/components/     Shared UI (buttons, fields, bottom sheets, charts, calendar grid)
 src/lib/            Supabase client, auth, data hooks, purchases, notifications, theme
 supabase/migrations Database tables + row-level security
-supabase/functions  Server code: diagnose, lease-analyze, holly-chat, revenuecat-webhook, delete-account
+supabase/functions  Server code: diagnose, lease-analyze, holly-chat, revenuecat-webhook, delete-account,
+                    rent-reminders, gmail, gmail-callback, stripe-checkout, stripe-webhook, claim-purchases, admin
 ```
 
 ## Checks
