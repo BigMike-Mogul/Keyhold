@@ -1,25 +1,73 @@
 {
   "expo": {
-    "name": "keyhold",
+    "name": "Keyhold",
     "slug": "keyhold",
     "version": "1.0.0",
     "orientation": "portrait",
+    "scheme": "keyhold",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0a0a0a",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0a0a"
+    },
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.keyhold.app",
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Keyhold uses your location to find contractors near you.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.keyhold.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0a0a0a",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-font",
+      "expo-apple-authentication",
+      "expo-system-ui",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Keyhold uses your photos so you can attach pictures of home issues, receipts and properties.",
+          "cameraPermission": "Keyhold uses your camera to photograph home issues, receipts and leases.",
+          "microphonePermission": "Keyhold uses your microphone when you record a video of a home issue."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#c9a227"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Keyhold uses Face ID to keep your property data locked."
+        }
+      ],
+      "expo-document-picker"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": ""
+      }
     }
   }
 }

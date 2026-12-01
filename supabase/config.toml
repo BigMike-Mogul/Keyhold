@@ -1,0 +1,4 @@
+# Edge function settings. Run `supabase init` / `supabase link` to merge with the rest of the defaults.
+[functions.revenuecat-webhook]
+# RevenueCat calls this with its own secret header, not a Supabase login.
+verify_jwt = false

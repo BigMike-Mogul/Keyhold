@@ -1,0 +1,130 @@
+# Keyhold
+
+**Every property. One place.** An iPhone and Android app for landlords, real estate investors and homeowners to manage properties, leases, cash flow, maintenance and contractors, with an AI assistant named **Holly**.
+
+Built with Expo (React Native + TypeScript), Expo Router, Supabase (database, logins, file storage, server functions), Anthropic Claude (Holly) and RevenueCat (App Store / Google Play subscriptions).
+
+---
+
+## What's in this version (v1 core)
+
+| Area | What works |
+|---|---|
+| Accounts | Email/password, Sign in with Apple (iOS), Google sign-in, password reset, onboarding slides, **in-app account deletion** |
+| Properties | Add/edit/delete with photo (camera or library), units for multi-family, value/equity/rent, plan limits enforced on the server |
+| Dashboard | Equity, net cash flow this month, scheduled rent, "This week" events, leases ending soon, open issues, vacancies, 6-month chart |
+| Leases | Tenants, dates, rent, deposit, auto status (Active / Ending soon / Expired / Renewal offered), tap to call/text/email, upload PDF or photo of the lease, **Holly lease review** (summary, key terms, flags, strictness score 1–10) |
+| Cash flow | Income/expense by category, receipt photos, per-property charts, category breakdown |
+| AI diagnosis | Photos + description → category, severity 1–5, urgency, cost range, actions, safety notes, DIY option with materials, steps and savings; status tracking; emergency banner; "Schedule repair" |
+| Calendar | Month view with property colors, filters, events with reminders (local notifications), auto **maintenance plan** for every new property, lease end dates added automatically |
+| Contractors | Directory ranked by rating, review volume, price and trust signals; search by city/state and trade; tap to call |
+| Holly chat | Answers grounded in the user's own data (properties, leases, 12 months of cash flow, open issues, upcoming events) |
+| Billing | Free / Pro / Portfolio paywall via RevenueCat, Restore Purchases, required subscription terms, optional US web-checkout link; access is only granted by the server webhook |
+| Security | Row-level security on every table, private file storage with short-lived links, server-only AI and secrets, plan limits and rate limits on the server, Face ID / fingerprint app lock |
+
+**Not in this version yet (next phase):** rent collection automation and tenant reminder emails, Gmail sending, admin dashboard screens, Stripe web checkout backend, receipt OCR, document vault, offline cache persistence, server push notifications. The database and code are organized so these can be added without rework.
+
+---
+
+## Setup (about 30 minutes)
+
+### 1. Install
+
+```bash
+git clone https://github.com/BigMike-Mogul/keyhold.git
+cd keyhold
+npm install
+cp .env.example .env
+```
+
+### 2. Supabase (database + logins)
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, then `supabase/seed.sql` (sample contractors, clearly marked "Sample:"; replace with real ones before launch).
+3. **Project Settings → API**: copy the URL and the `anon` public key into `.env`.
+4. **Authentication → URL Configuration**: add `keyhold://**` to Redirect URLs.
+5. **Authentication → Providers**: turn on Apple and Google if you want them (each needs keys from Apple/Google; see Supabase's guides).
+6. Make yourself an admin (optional): `update public.profiles set role = 'admin' where email = 'you@example.com';`
+
+### 3. Server functions (Holly, diagnosis, webhooks)
+
+```bash
+npm install -g supabase
+supabase login
+supabase link --project-ref YOUR-PROJECT-REF
+supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+supabase secrets set ANTHROPIC_MODEL=claude-sonnet-5-5
+supabase secrets set REVENUECAT_WEBHOOK_SECRET=$(openssl rand -hex 32)
+supabase functions deploy diagnose
+supabase functions deploy lease-analyze
+supabase functions deploy holly-chat
+supabase functions deploy delete-account
+supabase functions deploy revenuecat-webhook --no-verify-jwt
+```
+
+Get an Anthropic API key at [console.anthropic.com](https://console.anthropic.com).
+
+### 4. Run it on your phone
+
+Some features (purchases, Apple sign-in) need a **development build**, not Expo Go.
+
+```bash
+npm install -g eas-cli
+eas login
+eas init                       # links the project and fills in the projectId
+eas build --profile development --platform ios      # or android
+npx expo start --dev-client
+```
+
+Install the build on your phone from the link EAS gives you, then scan the QR code from `npx expo start`.
+
+For a quick look at most screens without building, `npx expo start` + the **Expo Go** app works (subscriptions will show as "not available in this build").
+
+### 5. Subscriptions (RevenueCat)
+
+1. Create the products in **App Store Connect** and **Google Play Console** (auto-renewing subscriptions): Pro monthly, Pro yearly, Portfolio monthly, Portfolio yearly.
+2. In [RevenueCat](https://www.revenuecat.com): add both apps, import the products, and create:
+   - Entitlements with identifiers **`pro`** and **`portfolio`**
+   - A **default** offering with packages identified **`pro_monthly`, `pro_yearly`, `portfolio_monthly`, `portfolio_yearly`**
+3. Copy the public SDK keys into `.env` (`EXPO_PUBLIC_REVENUECAT_IOS_KEY`, `..._ANDROID_KEY`).
+4. **Integrations → Webhooks**: URL `https://YOUR-PROJECT.supabase.co/functions/v1/revenuecat-webhook`, Authorization header `Bearer <your REVENUECAT_WEBHOOK_SECRET>`.
+
+The app never unlocks features by itself. RevenueCat tells the webhook, the webhook writes the entitlement, and the database decides what each plan allows (`plan_limits` in the migration).
+
+**Plan limits** (change them in `public.plan_limits`): Free = 1 property, 3 diagnoses/month; Pro = 10 properties, 30 diagnoses, lease reviews; Portfolio = unlimited properties, 200 diagnoses.
+
+### 6. Ship to the stores
+
+```bash
+eas build --profile production --platform all
+eas submit --platform ios
+eas submit --platform android
+```
+
+Before submitting:
+- Host real **Terms** and **Privacy** pages and put the links in `.env`.
+- Create a **demo account** with sample data for App Review and put it in the review notes.
+- Fill in the App Store privacy labels (data: email, name, photos, financial info you enter; used for app functionality, not tracking).
+- Replace the sample contractors.
+
+---
+
+## Project layout
+
+```
+src/app/            Screens (Expo Router: every file is a route)
+  (auth)/           Welcome, sign in, sign up
+  (tabs)/           Home, Properties, Holly, Calendar, More
+  property/ lease/ transaction/ diagnosis/ event/   Detail and form screens
+src/components/     Shared UI (buttons, fields, bottom sheets, charts, calendar grid)
+src/lib/            Supabase client, auth, data hooks, purchases, notifications, theme
+supabase/migrations Database tables + row-level security
+supabase/functions  Server code: diagnose, lease-analyze, holly-chat, revenuecat-webhook, delete-account
+```
+
+## Checks
+
+```bash
+npm run typecheck
+npm run lint
+```
