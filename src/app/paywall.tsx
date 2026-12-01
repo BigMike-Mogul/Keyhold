@@ -7,7 +7,7 @@ import { Alert, Linking, Platform, Pressable, Text, View } from 'react-native';
 
 import { Button, Card, ErrorNote, H1, Muted, Pill, Row, Screen, Segmented } from '@/components/ui';
 import { usePlan } from '@/lib/api';
-import { claimPurchases, startWebCheckout, usePublicSettings } from '@/lib/api2';
+import { startWebCheckout, usePublicSettings } from '@/lib/api2';
 import { success } from '@/lib/haptics';
 import { buy, loadPackages, manageSubscription, purchasesAvailable, restore, type PlanPackage } from '@/lib/purchases';
 import { colors, fonts, radius, space } from '@/lib/theme';
@@ -81,8 +81,7 @@ export default function Paywall() {
     try {
       const url = await startWebCheckout(productId);
       await WebBrowser.openBrowserAsync(url);
-      // Back from the browser: the Stripe webhook may already have granted access.
-      await claimPurchases();
+      // Back from the browser: the Stripe webhook grants access to this signed-in account.
       await waitForEntitlement();
     } catch (e) {
       setError(e);

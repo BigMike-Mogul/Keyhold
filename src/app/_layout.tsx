@@ -9,7 +9,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SetupNeeded } from '@/components/SetupNeeded';
-import { claimPurchases } from '@/lib/api2';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { BiometricGate } from '@/lib/lock';
 import { registerForPush } from '@/lib/notifications';
@@ -37,10 +36,6 @@ function RootNavigator() {
     if (userId) {
       configurePurchases(userId);
       registerForPush(userId).catch(() => undefined);
-      // Attach any website purchases made with this (verified) email.
-      claimPurchases().then((r) => {
-        if (r.claimed > 0) queryClient.invalidateQueries();
-      });
     } else {
       resetPurchasesUser();
     }

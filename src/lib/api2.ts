@@ -126,14 +126,6 @@ export async function startWebCheckout(productId: string, quantity = 1) {
   return url;
 }
 
-export async function claimPurchases() {
-  try {
-    return await callFunction<{ claimed: number }>('claim-purchases', {});
-  } catch {
-    return { claimed: 0 };
-  }
-}
-
 // ---------- Admin ----------
 export function adminCall<T>(action: string, extra: Record<string, unknown> = {}) {
   return callFunction<T>('admin', { action, ...extra });

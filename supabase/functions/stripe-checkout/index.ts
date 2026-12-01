@@ -1,14 +1,16 @@
-// Start a Stripe Checkout. Public (deploy with --no-verify-jwt) so people can buy from the website without
-// logging in; if a Keyhold login is sent, the purchase is tied to that account right away.
+// Start a Stripe Checkout for a signed-in Keyhold user. An account is required to buy,
+// so every purchase is tied to a real user from the start.
 // The buyer only chooses a product id and a small quantity. Price and total come from Stripe, server-side.
 import { PRODUCTS, stripe, stripeConfigured } from '../_shared/billing.ts';
-import { admin, HttpError, json, serve } from '../_shared/util.ts';
+import { admin, getUser, HttpError, json, serve } from '../_shared/util.ts';
 
 const SUCCESS_URL = Deno.env.get('CHECKOUT_SUCCESS_URL') ?? 'https://keyhold.app/checkout/success';
 const CANCEL_URL = Deno.env.get('CHECKOUT_CANCEL_URL') ?? 'https://keyhold.app/pricing';
 
 serve(async (req) => {
   if (!stripeConfigured()) throw new HttpError(503, 'Web checkout is not set up yet.');
+  // Must be signed in: the account comes from the verified login, never from the request body.
+  const { user } = await getUser(req);
   const body = await req.json().catch(() => ({}));
 
   const product = PRODUCTS[String(body.productId ?? '')];
@@ -19,17 +21,8 @@ serve(async (req) => {
   const priceId = Deno.env.get(product.priceEnv);
   if (!priceId) throw new HttpError(503, 'This product is not available yet.');
 
-  // Optional login: only trust a verified Supabase session, never a user id sent in the body.
-  let userId: string | null = null;
-  let email: string | null = null;
-  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-  if (token) {
-    const { data } = await admin.auth.getUser(token);
-    if (data.user) {
-      userId = data.user.id;
-      email = data.user.email ?? null;
-    }
-  }
+  const userId = user.id;
+  const email = user.email ?? null;
 
   const price = await stripe<{ unit_amount: number; currency: string; active: boolean }>('GET', `prices/${priceId}`);
   if (!price.active) throw new HttpError(503, 'This product is not available right now.');
@@ -43,7 +36,7 @@ serve(async (req) => {
     cancel_url: CANCEL_URL,
     'metadata[product_id]': product.id,
   };
-  if (userId) params.client_reference_id = userId;
+  params.client_reference_id = userId;
   if (email) params.customer_email = email;
   if (product.mode === 'subscription') params['subscription_data[metadata][product_id]'] = product.id;
 

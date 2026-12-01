@@ -54,7 +54,7 @@ async function handle(event: Obj) {
       }
 
       const email: string | null = o.customer_details?.email ?? o.customer_email ?? purchase.buyer_email;
-      const userId: string | null = purchase.app_user_id; // set by our server when the checkout started
+      const userId: string | null = purchase.app_user_id; // set by our server from the buyer's login
 
       let subEnd: number | null = null;
       if (o.subscription) {
@@ -74,7 +74,7 @@ async function handle(event: Obj) {
       if (!updated) return;
 
       if (userId) await grantPurchase(updated, userId, subEnd);
-      // Guests: the purchase waits until someone signs in with the same verified email (claim-purchases).
+      else await notify('other', 'Paid checkout without an account', `Session ${o.id} needs manual review.`, null, o.id);
       return;
     }
 

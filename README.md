@@ -29,7 +29,7 @@ Built with Expo (React Native + TypeScript), Expo Router, Supabase (database, lo
 | Rent collection (Pro/Portfolio) | Monthly charges created automatically from active leases (never duplicated), due day per lease, Due / Paid / Overdue, swipe or tap to mark paid (creates the income transaction in the same step, undo supported), month-by-month view with expected / collected / outstanding, overdue alert on Home |
 | Tenant reminders | One-tap reminder on overdue rent, plus an optional daily job that reminds tenants a few days after the due date and pushes the landlord a summary. Emails are built from a fixed template; tenant names are cleaned, line breaks are stripped from headers, and users can never set the From address |
 | Gmail | Each landlord connects their own Gmail (send-only permission). Tokens are encrypted on the server. Compose screen with tenant suggestions from leases; email history |
-| Web checkout (Stripe) | Server-priced Checkout (the app only sends a product id + small quantity), guest checkout, purchases claimed by verified email on sign-in, signature-checked and idempotent webhook, amount/currency verification before access, cancel/renew/refund handling. Optional "subscribe on our website" link on iOS, switched on from Admin |
+| Web checkout (Stripe) | Account required to buy: checkout starts only for a signed-in user and is tied to that account. Server-priced Checkout (the app only sends a product id + small quantity), signature-checked and idempotent webhook, amount/currency verification before access, cancel/renew/refund handling. Optional "subscribe on our website" link on iOS, switched on from Admin |
 | Credit packs | "10 extra AI diagnoses" one-time pack (web checkout or admin gift), used automatically after the monthly allowance runs out |
 | Admin (owner only) | Overview numbers, user search and detail, gift Pro/Portfolio for 30/90/365 days or permanently, gift diagnosis credits, alerts (sign-ups, purchases, cancellations, failed payments, refunds), platform-wide overdue rent, settings, audit log of every admin action. Every admin request is checked on the server |
 | Push notifications | Server push for overdue rent; tapping a notification opens the right screen |
@@ -110,9 +110,8 @@ Deploy the new functions (the ones called by outside services skip the login che
 supabase functions deploy rent-reminders --no-verify-jwt
 supabase functions deploy gmail
 supabase functions deploy gmail-callback --no-verify-jwt
-supabase functions deploy stripe-checkout --no-verify-jwt
+supabase functions deploy stripe-checkout
 supabase functions deploy stripe-webhook --no-verify-jwt
-supabase functions deploy claim-purchases
 supabase functions deploy admin
 supabase functions deploy diagnose   # updated for credit packs
 ```
@@ -179,7 +178,7 @@ src/components/     Shared UI (buttons, fields, bottom sheets, charts, calendar 
 src/lib/            Supabase client, auth, data hooks, purchases, notifications, theme
 supabase/migrations Database tables + row-level security
 supabase/functions  Server code: diagnose, lease-analyze, holly-chat, revenuecat-webhook, delete-account,
-                    rent-reminders, gmail, gmail-callback, stripe-checkout, stripe-webhook, claim-purchases, admin
+                    rent-reminders, gmail, gmail-callback, stripe-checkout, stripe-webhook, admin
 ```
 
 ## Checks
